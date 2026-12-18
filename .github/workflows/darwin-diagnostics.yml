@@ -1,0 +1,23 @@
+name: Darwin guest diagnostics
+
+on:
+  push:
+    branches: [diagnose/darwin-guest]
+
+permissions:
+  contents: read
+
+jobs:
+  guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the unchanged guest scenarios with bounded console capture
+        run: python3 tests/scripts/capture_kido_logs.py ci-results/guest-console python3 tests/scripts/run_ci.py linux darwin-guest
+      - name: Retain full diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: darwin-guest-diagnostics
+          path: ci-results/**
