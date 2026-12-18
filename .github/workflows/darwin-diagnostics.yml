@@ -9,15 +9,41 @@ permissions:
 
 jobs:
   guest:
-    runs-on: ubuntu-24.04
+    name: guest (${{ matrix.os }}, mmap${{ matrix.mmap_bits }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            ubuntu_version: "24.04"
+            mmap_bits: 28
+          # actionlint's pinned label list predates 26.04. Verify the actual
+          # image below instead of silently accepting a different control.
+          - os: ubuntu-latest
+            ubuntu_version: "26.04"
+            mmap_bits: 32
+          - os: ubuntu-latest
+            ubuntu_version: "26.04"
+            mmap_bits: 28
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+      - name: Record and control the host environment
+        run: |
+          # shellcheck source=/dev/null
+          source /etc/os-release
+          test "${VERSION_ID:?}" = '${{ matrix.ubuntu_version }}'
+          uname -a
+          ldd --version | head -1
+          grep -m1 'model name' /proc/cpuinfo
+          df -h / /tmp
+          sudo sysctl -w vm.mmap_rnd_bits=${{ matrix.mmap_bits }}
       - name: Run the unchanged guest scenarios with bounded console capture
-        run: python3 tests/scripts/capture_kido_logs.py ci-results/guest-console python3 tests/scripts/run_ci.py linux darwin-guest
+        run: python3 tests/scripts/capture_kido_logs.py ci-results/guest-console python3 tests/scripts/run_ci.py linux darwin-guest --scenario darwin-sdk-execution-latest
       - name: Retain full diagnostic logs
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: darwin-guest-diagnostics
+          name: darwin-guest-${{ matrix.os }}-mmap${{ matrix.mmap_bits }}
           path: ci-results/**
