@@ -9,7 +9,9 @@ esac
 scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 scratch="$(mktemp -d "${RUNNER_TEMP:?}/kido-source-experiment.XXXXXX")"
 runtime="$(mktemp -d "${RUNNER_TEMP}/kido-runtime-experiment.XXXXXX")"
-trap 'rm -rf "${scratch}"' EXIT
+# Go deliberately makes downloaded module directories read-only. This is our
+# private build scratch, not a user's cache; make it reclaimable before exit.
+trap 'chmod -R u+w "${scratch}"; rm -rf "${scratch}"' EXIT
 
 fetch() {
   local url="$1" checksum="$2" output="$3"
