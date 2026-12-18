@@ -6,37 +6,68 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  runtimes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tests/scripts/build_kido_clock_experiment.sh released
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kido-cold-runtime-released
+          path: ${{ env.KIDO_EXPERIMENT_RUNTIME }}
+          retention-days: 1
+      - run: bash tests/scripts/build_kido_clock_experiment.sh stock
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kido-cold-runtime-stock
+          path: ${{ env.KIDO_EXPERIMENT_RUNTIME }}
+          retention-days: 1
+      - run: bash tests/scripts/build_kido_clock_experiment.sh aligned
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kido-cold-runtime-aligned
+          path: ${{ env.KIDO_EXPERIMENT_RUNTIME }}
+          retention-days: 1
+
   guest:
-    name: guest clock (${{ matrix.clock }})
+    needs: [runtimes]
+    name: cold guest (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
-        clock: [sleep-off, sleep-on]
+        runtime: [released, stock, aligned]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Record and control the host environment
+      - name: Record the cold host environment
         run: |
           # shellcheck source=/dev/null
           source /etc/os-release
           test "${VERSION_ID:?}" = '26.04'
           uname -a
-          ldd --version | head -1
-          grep -m1 'model name' /proc/cpuinfo
           df -h / /tmp
           sudo sysctl -w vm.mmap_rnd_bits=28
-      - name: Build the pinned Kido source with the selected clock
-        run: bash tests/scripts/build_kido_clock_experiment.sh '${{ matrix.clock }}'
-      - name: Run the unchanged guest scenarios with bounded console capture
+      - uses: actions/download-artifact@v6
+        with:
+          name: kido-cold-runtime-${{ matrix.runtime }}
+          path: ${{ runner.temp }}/kido-runtime
+      - name: Restore executable permissions
+        run: |
+          runtime="${RUNNER_TEMP}/kido-runtime"
+          chmod +x "${runtime}/kido" "${runtime}/kido-runner"
+          printf 'KIDO_EXPERIMENT_RUNTIME=%s\n' "${runtime}" >>"${GITHUB_ENV}"
+      - name: Run all repeated guest checks on a fresh worker
         run: python3 tests/scripts/capture_kido_logs.py ci-results/guest-console python3 tests/scripts/run_ci.py linux darwin-guest --scenario darwin-sdk-execution-latest
         env:
           KIDO_TEST_RUNS: "5"
-      - name: Retain full diagnostic logs
+      - name: Retain diagnostic results
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: darwin-guest-${{ matrix.clock }}
+          name: darwin-cold-${{ matrix.runtime }}
           path: ci-results/**
