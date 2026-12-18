@@ -18,6 +18,12 @@ archive_override(
     urls = ["https://github.com/hermeticbuild/rules_qemu/releases/download/v0.4.0/rules_qemu-v0.4.0.tar.gz"],
 )
 
+# Diagnostic branch only; the upstream PR continues to use the released runtime.
+clock_runtime = use_repo_rule("//:clock_runtime_repository.bzl", "clock_runtime")
+clock_runtime(name = "clock_runtime")
+kido_runtime = use_extension("@rules_kido//kido/private:repositories.bzl", "runtime")
+override_repo(kido_runtime, kido_runtime_linux_amd64 = "clock_runtime")
+
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 http_archive(
     name = "macos_sdk",

@@ -9,6 +9,7 @@ cd "${scripts_dir}/../darwin_linux"
 # The pinned generated SDK and Kido guest are macOS arm64, not arbitrary Apple
 # platforms. Keep their deployment target consistent with the compiler triple.
 common_test_args+=("--lockfile_mode=off" "--macos_minimum_os=13.0" "--repositories_without_autoloads=cc_compatibility_proxy")
+common_test_args+=("--runs_per_test=${KIDO_TEST_RUNS:-1}")
 if [[ ${short_uname} == Linux ]]; then
   # A generator and test can each boot a heavyweight guest. Match the verified
   # serial Linux setup instead of overcommitting a small hosted runner.

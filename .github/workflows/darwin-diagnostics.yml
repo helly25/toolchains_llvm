@@ -9,41 +9,34 @@ permissions:
 
 jobs:
   guest:
-    name: guest (${{ matrix.os }}, mmap${{ matrix.mmap_bits }})
+    name: guest clock (${{ matrix.clock }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04
-            ubuntu_version: "24.04"
-            mmap_bits: 28
-          # actionlint's pinned label list predates 26.04. Verify the actual
-          # image below instead of silently accepting a different control.
-          - os: ubuntu-latest
-            ubuntu_version: "26.04"
-            mmap_bits: 32
-          - os: ubuntu-latest
-            ubuntu_version: "26.04"
-            mmap_bits: 28
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+        clock: [sleep-off, sleep-on]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Record and control the host environment
         run: |
           # shellcheck source=/dev/null
           source /etc/os-release
-          test "${VERSION_ID:?}" = '${{ matrix.ubuntu_version }}'
+          test "${VERSION_ID:?}" = '26.04'
           uname -a
           ldd --version | head -1
           grep -m1 'model name' /proc/cpuinfo
           df -h / /tmp
-          sudo sysctl -w vm.mmap_rnd_bits=${{ matrix.mmap_bits }}
+          sudo sysctl -w vm.mmap_rnd_bits=28
+      - name: Build the pinned Kido source with the selected clock
+        run: bash tests/scripts/build_kido_clock_experiment.sh '${{ matrix.clock }}'
       - name: Run the unchanged guest scenarios with bounded console capture
         run: python3 tests/scripts/capture_kido_logs.py ci-results/guest-console python3 tests/scripts/run_ci.py linux darwin-guest --scenario darwin-sdk-execution-latest
+        env:
+          KIDO_TEST_RUNS: "5"
       - name: Retain full diagnostic logs
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: darwin-guest-${{ matrix.os }}-mmap${{ matrix.mmap_bits }}
+          name: darwin-guest-${{ matrix.clock }}
           path: ci-results/**

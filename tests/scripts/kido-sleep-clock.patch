@@ -1,0 +1,12 @@
+diff --git a/internal/runtime/kvm_topology.go b/internal/runtime/kvm_topology.go
+--- a/internal/runtime/kvm_topology.go
++++ b/internal/runtime/kvm_topology.go
+@@ -44,1 +44,1 @@
+-			"-icount", "shift=3,sleep=off",
++			"-icount", "shift=3,sleep=on",
+diff --git a/internal/runtime/kvm_topology_test.go b/internal/runtime/kvm_topology_test.go
+--- a/internal/runtime/kvm_topology_test.go
++++ b/internal/runtime/kvm_topology_test.go
+@@ -91,1 +91,1 @@
+-	wantTCG := []string{"-machine", "virt,gic-version=3", "-accel", "tcg,thread=single", "-icount", "shift=3,sleep=off", "-cpu", "max"}
++	wantTCG := []string{"-machine", "virt,gic-version=3", "-accel", "tcg,thread=single", "-icount", "shift=3,sleep=on", "-cpu", "max"}
