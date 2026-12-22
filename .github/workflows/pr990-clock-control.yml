@@ -19,9 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 616d4262d6cfc5fb29c463687cff2359c8fd264d
+          ref: 416cd1cacfd8f72072028eae98ad1b8074664ce0
       - name: Verify exact PR revision
-        run: test "$(git rev-parse HEAD)" = 616d4262d6cfc5fb29c463687cff2359c8fd264d
+        run: test "$(git rev-parse HEAD)" = 416cd1cacfd8f72072028eae98ad1b8074664ce0
       - name: Record resource headroom
         run: |
           uname -a
