@@ -1,0 +1,42 @@
+name: PR990 guest clock control
+
+on:
+  push:
+    branches: [diagnose/pr990-clock-fix]
+
+permissions:
+  contents: read
+
+jobs:
+  guest:
+    name: Guest clock (${{ matrix.clock }})
+    strategy:
+      fail-fast: false
+      matrix:
+        clock: [aligned, unaligned]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select the single-variable source control
+        if: matrix.clock == 'unaligned'
+        run: |
+          # Same source, SDK, runner and QEMU; only the clock differs.
+          sed -i 's/shift=3,sleep=on,align=on/shift=3,sleep=off/g' \
+            tests/darwin_linux/patches/rules_kido_source_clock.patch
+      - name: Record resource headroom
+        run: |
+          uname -a
+          df -h / /tmp
+          free -h
+      - name: Run the required repeated guest and action checks
+        run: python3 tests/scripts/run_ci.py linux darwin-guest --scenario darwin-sdk-execution-9
+      - name: Preserve complete scenario results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: pr990-clock-${{ matrix.clock }}
+          path: |
+            ci-results/**/*.json
+            ci-results/**/*.log
+          retention-days: 7
