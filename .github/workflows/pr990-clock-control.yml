@@ -1,4 +1,4 @@
-name: PR990 guest clock control
+name: PR990 final guest verification
 
 on:
   push:
@@ -9,33 +9,31 @@ permissions:
 
 jobs:
   guest:
-    name: Guest clock (${{ matrix.clock }})
+    name: Final guest (Bazel ${{ matrix.bazel }})
     strategy:
       fail-fast: false
       matrix:
-        clock: [aligned, unaligned]
+        bazel: ["8", "9"]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Select the single-variable source control
-        if: matrix.clock == 'unaligned'
-        run: |
-          # Same source, SDK, runner and QEMU; only the clock differs.
-          sed -i 's/shift=3,sleep=on,align=on/shift=3,sleep=off/g' \
-            tests/darwin_linux/patches/rules_kido_source_clock.patch
+        with:
+          ref: 616d4262d6cfc5fb29c463687cff2359c8fd264d
+      - name: Verify exact PR revision
+        run: test "$(git rev-parse HEAD)" = 616d4262d6cfc5fb29c463687cff2359c8fd264d
       - name: Record resource headroom
         run: |
           uname -a
           df -h / /tmp
           free -h
       - name: Run the required repeated guest and action checks
-        run: python3 tests/scripts/run_ci.py linux darwin-guest --scenario darwin-sdk-execution-9
+        run: python3 tests/scripts/run_ci.py linux darwin-guest --scenario darwin-sdk-execution-${{ matrix.bazel }}
       - name: Preserve complete scenario results
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: pr990-clock-${{ matrix.clock }}
+          name: pr990-final-guest-${{ matrix.bazel }}
           path: |
             ci-results/**/*.json
             ci-results/**/*.log
