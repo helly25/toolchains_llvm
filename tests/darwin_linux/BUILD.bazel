@@ -2,8 +2,11 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("@rules_kido//kido:darwin_binary.bzl", "darwin_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load(":actions.bzl", "darwin_generate")
+load(":source_tools.bzl", "declare_source_tools")
 
 exports_files(["sdk.BUILD.bazel"])
+
+declare_source_tools()
 
 cc_binary(
     name = "payload",

@@ -1,4 +1,4 @@
-name: PR990 final guest verification
+name: PR990 upstream clock verification
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   guest:
-    name: Final guest (Bazel ${{ matrix.bazel }})
+    name: Upstream clock (Bazel ${{ matrix.bazel }})
     strategy:
       fail-fast: false
       matrix:
@@ -19,9 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 416cd1cacfd8f72072028eae98ad1b8074664ce0
+          ref: 37a8749f5c3d2670810c628179e1202b1f913ee1
       - name: Verify exact PR revision
-        run: test "$(git rev-parse HEAD)" = 416cd1cacfd8f72072028eae98ad1b8074664ce0
+        run: test "$(git rev-parse HEAD)" = 37a8749f5c3d2670810c628179e1202b1f913ee1
+      - name: Verify fixture uses only pinned upstream source patches
+        run: python3 -m unittest discover -s tests/scripts -p check_darwin_runtime_test.py -v
       - name: Record resource headroom
         run: |
           uname -a
@@ -33,7 +35,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: pr990-final-guest-${{ matrix.bazel }}
+          name: pr990-upstream-clock-${{ matrix.bazel }}
           path: |
             ci-results/**/*.json
             ci-results/**/*.log
